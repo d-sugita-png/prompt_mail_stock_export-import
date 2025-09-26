@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>プロンプト・メール文ストックツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .toolbar {
+            padding: 15px 20px;
+            background: #f0f0f0;
+            border-bottom: 2px solid #dee2e6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .backup-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-export, .btn-import-label {
+            background: #17a2b8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-export:hover, .btn-import-label:hover {
+            background: #138496;
+        }
+
+        .btn-import-label {
+            background: #28a745;
+        }
+
+        .btn-import-label:hover {
+            background: #218838;
+        }
+
+        #importFile {
+            display: none;
+        }
+
+        .backup-info {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .search-bar {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .main-content {
+            display: flex;
+            min-height: 500px;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #f8f9fa;
+            border-right: 1px solid #dee2e6;
+            padding: 20px;
+        }
+
+        .folder-section h3 {
+            margin-bottom: 15px;
+            color: #495057;
+        }
+
+        .new-folder-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .add-folder-btn {
+            width: 100%;
+            padding: 8px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .add-folder-btn:hover {
+            background: #5a67d8;
+        }
+
+        .folder-list {
+            margin-top: 20px;
+        }
+
+        .folder-item {
+            padding: 10px;
+            margin-bottom: 5px;
+            background: white;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .folder-item:hover {
+            background: #e9ecef;
+        }
+
+        .folder-item.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .delete-folder-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 2px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 20px;
+        }
+
+        .add-item-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+        }
+
+        .input-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        .btn-primary:hover {
+            background: #5a67d8;
+        }
+
+        .items-list {
+            display: grid;
+            gap: 20px;
+        }
+
+        .item-card {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+        }
+
+        .item-card:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 15px;
+        }
+
+        .item-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #212529;
+        }
+
+        .item-folder {
+            background: #e9ecef;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            color: #495057;
+        }
+
+        .item-content {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-copy {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-copy:hover {
+            background: #218838;
+        }
+
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-delete:hover {
+            background: #c82333;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 5px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            display: none;
+            animation: slideIn 0.3s ease;
+            color: white;
+            z-index: 1000;
+        }
+
+        .notification.success {
+            background: #28a745;
+        }
+
+        .notification.info {
+            background: #17a2b8;
+        }
+
+        .notification.error {
+            background: #dc3545;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        .auto-backup-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .auto-backup-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 プロンプト・メール文ストックツール</h1>
+            <p>よく使うテキストを簡単に保存・管理・コピー</p>
+        </div>
+
+        <div class="toolbar">
+            <div class="backup-buttons">
+                <button onclick="exportData()" class="btn-export">
+                    💾 データをバックアップ
+                </button>
+                <label for="importFile" class="btn-import-label">
+                    📂 データを復元
+                </label>
+                <input type="file" id="importFile" accept=".json" onchange="importData(event)">
+            </div>
+            <div class="auto-backup-status">
+                <div class="auto-backup-indicator"></div>
+                <span id="lastBackup">データは自動保存されています</span>
+            </div>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 キーワードで検索...">
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="folder-section">
+                    <h3>📁 フォルダ</h3>
+                    <input type="text" id="newFolderInput" class="new-folder-input" placeholder="新しいフォルダ名">
+                    <button onclick="addFolder()" class="add-folder-btn">フォルダを追加</button>
+                    <div class="folder-list" id="folderList">
+                        <div class="folder-item active" onclick="selectFolder('すべて')">
+                            <span>すべて</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <div class="add-item-section">
+                    <h3>➕ 新しいアイテムを追加</h3>
+                    <div class="input-group">
+                        <label for="itemTitle">タイトル</label>
+                        <input type="text" id="itemTitle" placeholder="例：お礼メール、ChatGPTプロンプト">
+                    </div>
+                    <div class="input-group">
+                        <label for="itemFolder">フォルダ</label>
+                        <select id="itemFolder">
+                            <option value="未分類">未分類</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="itemContent">内容</label>
+                        <textarea id="itemContent" placeholder="ここにプロンプトやメール文を入力してください"></textarea>
+                    </div>
+                    <button onclick="addItem()" class="btn-primary">保存する</button>
+                </div>
+
+                <div id="itemsList" class="items-list">
+                    <div class="empty-state">
+                        <h3>まだアイテムがありません</h3>
+                        <p>上のフォームから新しいアイテムを追加してください</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification">
+        <span id="notificationText"></span>
+    </div>
+
+    <script>
+        // データを保存する配列
+        let items = [];
+        let folders = ['未分類'];
+        let currentFolder = 'すべて';
+
+        // ページ読み込み時にローカルストレージからデータを読み込む
+        window.onload = function() {
+            loadData();
+            renderFolders();
+            renderItems();
+            updateFolderSelect();
+            updateLastBackupTime();
+        };
+
+        // データの読み込み
+        function loadData() {
+            const savedItems = localStorage.getItem('stockItems');
+            const savedFolders = localStorage.getItem('stockFolders');
+            
+            if (savedItems) {
+                items = JSON.parse(savedItems);
+            }
+            if (savedFolders) {
+                folders = JSON.parse(savedFolders);
+            }
+        }
+
+        // データの保存
+        function saveData() {
+            localStorage.setItem('stockItems', JSON.stringify(items));
+            localStorage.setItem('stockFolders', JSON.stringify(folders));
+            localStorage.setItem('lastSave', new Date().toISOString());
+            updateLastBackupTime();
+        }
+
+        // 最終保存時刻の更新
+        function updateLastBackupTime() {
+            const lastSave = localStorage.getItem('lastSave');
+            if (lastSave) {
+                const date = new Date(lastSave);
+                const formatted = `最終保存: ${date.toLocaleDateString('ja-JP')} ${date.toLocaleTimeString('ja-JP')}`;
+                document.getElementById('lastBackup').textContent = formatted;
+            }
+        }
+
+        // データのエクスポート（バックアップ）
+        function exportData() {
+            const data = {
+                items: items,
+                folders: folders,
+                exportDate: new Date().toISOString(),
+                version: '1.0'
+            };
+            
+            const jsonStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            const date = new Date();
+            const fileName = `prompt_backup_${date.getFullYear()}${(date.getMonth()+1).toString().padStart(2,'0')}${date.getDate().toString().padStart(2,'0')}_${date.getHours().toString().padStart(2,'0')}${date.getMinutes().toString().padStart(2,'0')}.json`;
+            
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification('データのバックアップが完了しました！', 'success');
+        }
+
+        // データのインポート（復元）
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    // データの検証
+                    if (!data.items || !data.folders) {
+                        throw new Error('無効なバックアップファイルです');
+                    }
+                    
+                    // 確認ダイアログ
+                    const itemCount = data.items.length;
+                    const folderCount = data.folders.length;
+                    const message = `このバックアップには ${itemCount} 個のアイテムと ${folderCount} 個のフォルダが含まれています。\n現在のデータは上書きされます。続けますか？`;
+                    
+                    if (confirm(message)) {
+                        // データの復元
+                        items = data.items;
+                        folders = data.folders;
+                        
+                        // 保存して再描画
+                        saveData();
+                        renderFolders();
+                        renderItems();
+                        updateFolderSelect();
+                        
+                        showNotification('データの復元が完了しました！', 'success');
+                    }
+                } catch (error) {
+                    showNotification('ファイルの読み込みに失敗しました。正しいバックアップファイルを選択してください。', 'error');
+                    console.error('Import error:', error);
+                }
+                
+                // ファイル選択をリセット
+                event.target.value = '';
+            };
+            
+            reader.readAsText(file);
+        }
+
+        // 通知の表示
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notificationText');
+            
+            notificationText.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        // フォルダの追加
+        function addFolder() {
+            const input = document.getElementById('newFolderInput');
+            const folderName = input.value.trim();
+            
+            if (folderName && !folders.includes(folderName)) {
+                folders.push(folderName);
+                saveData();
+                renderFolders();
+                updateFolderSelect();
+                input.value = '';
+                showNotification(`フォルダ「${folderName}」を追加しました`, 'success');
+            }
+        }
+
+        // フォルダの削除
+        function deleteFolder(folderName, event) {
+            event.stopPropagation();
+            if (confirm(`「${folderName}」フォルダを削除しますか？\n（フォルダ内のアイテムは「未分類」に移動します）`)) {
+                folders = folders.filter(f => f !== folderName);
+                items.forEach(item => {
+                    if (item.folder === folderName) {
+                        item.folder = '未分類';
+                    }
+                });
+                saveData();
+                renderFolders();
+                updateFolderSelect();
+                renderItems();
+                showNotification(`フォルダ「${folderName}」を削除しました`, 'info');
+            }
+        }
+
+        // フォルダリストの表示
+        function renderFolders() {
+            const folderList = document.getElementById('folderList');
+            folderList.innerHTML = `
+                <div class="folder-item ${currentFolder === 'すべて' ? 'active' : ''}" onclick="selectFolder('すべて')">
+                    <span>すべて</span>
+                </div>
+            `;
+            
+            folders.forEach(folder => {
+                const div = document.createElement('div');
+                div.className = `folder-item ${currentFolder === folder ? 'active' : ''}`;
+                div.onclick = () => selectFolder(folder);
+                div.innerHTML = `
+                    <span>${folder}</span>
+                    ${folder !== '未分類' ? `<button class="delete-folder-btn" onclick="deleteFolder('${folder}', event)">削除</button>` : ''}
+                `;
+                folderList.appendChild(div);
+            });
+        }
+
+        // フォルダ選択
+        function selectFolder(folderName) {
+            currentFolder = folderName;
+            renderFolders();
+            renderItems();
+        }
+
+        // フォルダ選択肢の更新
+        function updateFolderSelect() {
+            const select = document.getElementById('itemFolder');
+            select.innerHTML = '';
+            folders.forEach(folder => {
+                const option = document.createElement('option');
+                option.value = folder;
+                option.textContent = folder;
+                select.appendChild(option);
+            });
+        }
+
+        // アイテムの追加
+        function addItem() {
+            const title = document.getElementById('itemTitle').value.trim();
+            const folder = document.getElementById('itemFolder').value;
+            const content = document.getElementById('itemContent').value.trim();
+            
+            if (title && content) {
+                const newItem = {
+                    id: Date.now(),
+                    title: title,
+                    folder: folder,
+                    content: content,
+                    createdAt: new Date().toISOString()
+                };
+                
+                items.unshift(newItem);
+                saveData();
+                renderItems();
+                
+                // フォームをクリア
+                document.getElementById('itemTitle').value = '';
+                document.getElementById('itemContent').value = '';
+                
+                showNotification(`「${title}」を保存しました`, 'success');
+            }
+        }
+
+        // アイテムの削除
+        function deleteItem(id) {
+            if (confirm('このアイテムを削除しますか？')) {
+                const item = items.find(i => i.id === id);
+                items = items.filter(item => item.id !== id);
+                saveData();
+                renderItems();
+                showNotification(`アイテムを削除しました`, 'info');
+            }
+        }
+
+        // コピー機能
+        function copyContent(content) {
+            navigator.clipboard.writeText(content).then(() => {
+                showNotification('コピーしました！', 'success');
+            });
+        }
+
+        // アイテムの表示
+        function renderItems() {
+            const itemsList = document.getElementById('itemsList');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            // フィルタリング
+            let filteredItems = items;
+            
+            // フォルダフィルタ
+            if (currentFolder !== 'すべて') {
+                filteredItems = filteredItems.filter(item => item.folder === currentFolder);
+            }
+            
+            // 検索フィルタ
+            if (searchTerm) {
+                filteredItems = filteredItems.filter(item => 
+                    item.title.toLowerCase().includes(searchTerm) ||
+                    item.content.toLowerCase().includes(searchTerm) ||
+                    item.folder.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            if (filteredItems.length === 0) {
+                itemsList.innerHTML = `
+                    <div class="empty-state">
+                        <h3>アイテムが見つかりません</h3>
+                        <p>別のフォルダまたは検索条件をお試しください</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            itemsList.innerHTML = '';
+            filteredItems.forEach(item => {
+                const itemCard = document.createElement('div');
+                itemCard.className = 'item-card';
+                itemCard.innerHTML = `
+                    <div class="item-header">
+                        <div class="item-title">${item.title}</div>
+                        <div class="item-folder">📁 ${item.folder}</div>
+                    </div>
+                    <div class="item-content">${item.content}</div>
+                    <div class="item-actions">
+                        <button class="btn-copy" onclick="copyContent(\`${item.content.replace(/`/g, '\\`').replace(/\\/g, '\\\\')}\`)">
+                            📋 コピー
+                        </button>
+                        <button class="btn-delete" onclick="deleteItem(${item.id})">
+                            🗑️ 削除
+                        </button>
+                    </div>
+                `;
+                itemsList.appendChild(itemCard);
+            });
+        }
+
+        // 検索機能
+        document.getElementById('searchInput').addEventListener('input', renderItems);
+
+        // Enterキーでフォルダ追加
+        document.getElementById('newFolderInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addFolder();
+            }
+        });
+
+        // 定期的な自動バックアップの推奨を通知（週1回）
+        setInterval(() => {
+            const lastBackupReminder = localStorage.getItem('lastBackupReminder');
+            const now = new Date();
+            if (!lastBackupReminder || (now - new Date(lastBackupReminder)) > 7 * 24 * 60 * 60 * 1000) {
+                showNotification('💡 定期的なバックアップをお勧めします', 'info');
+                localStorage.setItem('lastBackupReminder', now.toISOString());
+            }
+        }, 24 * 60 * 60 * 1000); // 1日ごとにチェック
+    </script>
+</body>
+</html>
